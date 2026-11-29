@@ -208,8 +208,8 @@ in
       nnoremap A cw
 
       " Next and Prev pdf page
-      map > :!${vifmimg} inc<CR>
-      map < :!${vifmimg} dec<CR>
+      ${lib.optionalString sysconfig.graphical "map > :!${vifmimg} inc<CR>"}
+      ${lib.optionalString sysconfig.graphical "map < :!${vifmimg} dec<CR>"}
 
       " theme
       hi Win cterm=none ctermfg=default ctermbg=default
