@@ -13,7 +13,6 @@
   wayland.windowManager.hyprland.settings = {
     config.input = {
       accel_profile = "flat";
-      sensitivity = "-0.4";
     };
     monitor.mode = lib.mkForce "highrr";
   };
