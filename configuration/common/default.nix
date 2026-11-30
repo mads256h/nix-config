@@ -59,7 +59,6 @@
 
   services.fstrim.enable = sysconfig.baremetal;
 
-
   services.fwupd.enable = sysconfig.baremetal;
 
   hardware.enableRedistributableFirmware = true;
