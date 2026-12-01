@@ -71,6 +71,7 @@
     (final: prev: {
       nix = prev.nix.overrideScope (
         finalScope: prevScope: {
+          withMimalloc = !sysconfig.server;
           nix-store = prevScope.nix-store.override {
             withAWS = false;
           };
@@ -80,6 +81,7 @@
       nixVersions = prev.nixVersions // {
         latest = prev.nixVersions.latest.overrideScope (
           finalScope: prevScope: {
+            withMimalloc = !sysconfig.server;
             nix-store = prevScope.nix-store.override {
               withAWS = false;
             };
