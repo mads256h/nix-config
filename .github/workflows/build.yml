@@ -12,54 +12,6 @@ permissions:
   pull-requests: write
 
 jobs:
-  sbom-submit:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        host: [desktop-mads, laptop-mads, server-mads, wsl]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: cachix/install-nix-action@v32
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-            extra-substituters = https://mads256h.cachix.org https://nix-community.cachix.org https://hyprland.cachix.org
-            extra-trusted-public-keys = mads256h.cachix.org-1:6kAAfDlu6DSFqADoOQzlkOPQKO1hoptBHgnJGnuEnkI= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
-
-      - uses: cachix/cachix-action@v17
-        with:
-          name: mads256h
-          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-
-      - name: Re-add other Cachix caches (cachix-action overwrites substituters)
-        run: |
-          mkdir -p ~/.config/nix
-          cat >> ~/.config/nix/nix.conf <<'EOF'
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
-          EOF
-
-      - name: Generate SPDX SBOM with sbomnix
-        run: |
-          set -euo pipefail
-          mkdir -p sbom
-          nix run .#sbomnix -- ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel" \
-            --spdx "sbom/${{ matrix.host }}.spdx.json" \
-            --cdx "sbom/${{ matrix.host }}.cdx.json" \
-            --csv "sbom/${{ matrix.host }}.csv"
-
-      - name: Submit SBOM to GitHub dependency graph
-        if: github.ref == 'refs/heads/master'
-        uses: advanced-security/spdx-dependency-submission-action@v0.4.0
-        with:
-          filePath: sbom
-          filePattern: "*.spdx.json"
-          correlator: sbom-${{ matrix.host }}
-
   vm-boot-test:
     runs-on: ubuntu-latest
     strategy:
@@ -80,6 +32,8 @@ jobs:
         with:
           name: mads256h
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+          pushFilter: '(-source$|-rust-rover|\.run$|\.iso$|\.desktop$|\.service$|\.path$|\.conf$|-user-units$|-tmpfiles\.d$|-home-manager-path$|-user-environment$|home-manager-files$|-home-manager-generation$|-system-units$|-etc$|-etc-fstab$|-nixos-system-nixos-)'
+          cachixArgs: '-v'
 
       - name: Re-add other Cachix caches (cachix-action overwrites substituters)
         run: |
@@ -216,6 +170,8 @@ jobs:
         with:
           name: mads256h
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+          pushFilter: '(-source$|-rust-rover|\.run$|\.iso$|\.desktop$|\.service$|\.path$|\.conf$|-user-units$|-tmpfiles\.d$|-home-manager-path$|-user-environment$|home-manager-files$|-home-manager-generation$|-system-units$|-etc$|-etc-fstab$|-nixos-system-nixos-)'
+          cachixArgs: '-v'
 
       - name: Re-add other Cachix caches (cachix-action overwrites substituters)
         run: |
