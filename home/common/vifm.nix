@@ -197,8 +197,8 @@ in
 
       set statusline="  %{system('git show -s --pretty=%d HEAD 2>/dev/null')}%= %A %10u:%-7g %15s %20d  "
 
-      command! dragon ${pkgs.dragon-drop}/bin/dragon-drop -a -x %f
-      nmap <C-d> :dragon<CR>
+      ${lib.optionalString sysconfig.graphical "command! dragon ${pkgs.dragon-drop}/bin/dragon-drop -a -x %f"}
+      ${lib.optionalString sysconfig.graphical "nmap <C-d> :dragon<CR>"}
 
       nnoremap s :!tmux new-window && tmux send-keys -t 1 'cd %d && clear' ENTER<cr>
 
