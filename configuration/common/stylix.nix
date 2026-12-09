@@ -2,6 +2,7 @@
   config,
   pkgs,
   sysconfig,
+  lib,
   ...
 }:
 {
@@ -11,23 +12,23 @@
     polarity = "dark";
     fonts.sizes.applications = 10;
     fonts.sizes.terminal = 11;
-    fonts.serif = {
+    fonts.serif = lib.mkIf sysconfig.graphical {
       package = pkgs.noto-fonts;
       name = "Noto Sans";
     };
-    fonts.sansSerif = {
+    fonts.sansSerif = lib.mkIf sysconfig.graphical {
       package = pkgs.noto-fonts;
       name = "Noto Sans";
     };
-    fonts.monospace = {
+    fonts.monospace = lib.mkIf sysconfig.graphical {
       package = pkgs.nerd-fonts.hack;
       name = "Hack Nerd Font";
     };
-    fonts.emoji = {
+    fonts.emoji = lib.mkIf sysconfig.graphical {
       package = pkgs.noto-fonts-color-emoji;
       name = "Noto Color Emoji";
     };
-    cursor = {
+    cursor = lib.mkIf sysconfig.graphical {
       package = pkgs.kdePackages.breeze;
       name = "Breeze";
       size = 32;
