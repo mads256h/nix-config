@@ -4,7 +4,6 @@ let
     name: port:
     let
       location = {
-        basicAuthFile = config.age.secrets.htpasswd-nginx.path;
         proxyPass = "http://localhost:${toString port}";
         proxyWebsockets = true;
         extraConfig = ''
@@ -13,7 +12,7 @@ let
       };
     in
     {
-      virtualHosts."home.madsmogensen.dk".locations."/arr/${name}" = location;
+      virtualHosts."home.madsmogensen.dk".locations."/arr/${name}" = location // { basicAuthFile = config.age.secrets.htpasswd-nginx.path; };
       virtualHosts."server-mads.lan".locations."/arr/${name}" = location;
     };
 in
