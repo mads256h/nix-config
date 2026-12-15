@@ -92,6 +92,9 @@
     # 6 days validity
     # See https://letsencrypt.org/docs/profiles/
     defaults.profile = "shortlived";
+
+    # Default to higher security key
+    defaults.keyType = "EC384";
   };
 
   networking.firewall.allowedTCPPorts = [
