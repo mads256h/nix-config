@@ -1,7 +1,26 @@
 {
   ...
 }:
+let
+  publicVirtualHost = {
+    enableACME = true;
+    forceSSL = true;
 
+    extraConfig = ''
+      # Always provide HSTS
+      add_header Strict-Transport-Security "max-age=31536000; includeSubdomains; preload" always;
+
+      # Minimize information leaked to other domains
+      add_header 'Referrer-Policy' 'origin-when-cross-origin' always;
+
+      # Disable embedding as a frame
+      add_header X-Frame-Options DENY always;
+
+      # Prevent injection of code in other mime types (XSS Attacks)
+      add_header X-Content-Type-Options nosniff always;
+    '';
+  };
+in
 {
   age.secrets = {
     htpasswd-nginx = {
@@ -40,26 +59,15 @@
       extraConfig = "deny all;";
     };
 
-    virtualHosts."home.madsmogensen.dk" = {
-      enableACME = true;
-      forceSSL = true;
-    };
+    virtualHosts."home.madsmogensen.dk" = publicVirtualHost;
 
-    virtualHosts."file.madsmogensen.dk" = {
-      enableACME = true;
-      forceSSL = true;
+    virtualHosts."file.madsmogensen.dk" = publicVirtualHost // {
       root = "/mnt/data/file.madsmogensen.dk/www";
     };
 
-    virtualHosts."spotify.madsmogensen.dk" = {
-      enableACME = true;
-      forceSSL = true;
-    };
+    virtualHosts."spotify.madsmogensen.dk" = publicVirtualHost;
 
-    virtualHosts."webdav.madsmogensen.dk" = {
-      enableACME = true;
-      forceSSL = true;
-    };
+    virtualHosts."webdav.madsmogensen.dk" = publicVirtualHost;
 
     virtualHosts."server-mads.lan" = {
       locations."/torrents/" = {
