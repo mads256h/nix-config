@@ -47,9 +47,6 @@
 
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
     nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
-
-    sbomnix.url = "github:tiiuae/sbomnix";
-    sbomnix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -64,7 +61,6 @@
       stylix,
       lanzaboote,
       nixos-wsl,
-      sbomnix,
       hyprland,
       ...
     }:
@@ -294,7 +290,5 @@
             ]
             false;
       };
-
-      packages.x86_64-linux.sbomnix = sbomnix.packages.x86_64-linux.sbomnix;
     };
 }
