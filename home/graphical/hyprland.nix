@@ -711,12 +711,21 @@ in
     };
   };
 
-  services.hyprpolkitagent.enable = true;
-  programs.hyprlock.enable = true;
-  services.hyprpaper.enable = true;
-  services.hyprpaper.settings = {
-    ipc = "on";
-    splash = false;
+  services.hyprpolkitagent = {
+    enable = true;
+    package = hyprPkgs.hyprpolkitagent;
+  };
+  programs.hyprlock = {
+    enable = true;
+    package = hyprPkgs.hyprlock;
+  };
+  services.hyprpaper = {
+    enable = true;
+    package = hyprPkgs.hyprpaper;
+    settings = {
+      ipc = "on";
+      splash = false;
+    };
   };
 
   systemd.user.services.hyprpaper.Service.ExecStartPost =
