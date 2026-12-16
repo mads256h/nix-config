@@ -7,6 +7,7 @@
 {
   imports = [
     inputs.spicetify-nix.homeManagerModules.spicetify
+    ./claude.nix
     ./hyprland.nix
     ./mpv.nix
     ./accounts.nix
