@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Sign and upload the store paths in the given closures that no public cache
-# provides:
-#   - paths built in this job (marked "ultimate"), and
-#   - paths substituted only from mads256h.cachix.org, which this cache replaces.
-# Paths substituted from cache.nixos.org, nix-community, nixos-cuda, hyprland,
-# etc. carry those caches' signatures and are skipped.
+# Sign and upload the store paths in the given closures that were built in this
+# job (marked "ultimate"). Paths substituted from cache.nixos.org,
+# nix-community, nixos-cuda, hyprland, etc. carry those caches' signatures and
+# are skipped.
 #
 # Usage: push-to-nix-cache.sh <installable>...
 # Env:   NIX_CACHE_SIGNING_KEY  secret key in nix format (name:base64)
@@ -26,12 +24,7 @@ printf '%s' "$NIX_CACHE_SIGNING_KEY" > "$key_file"
 mapfile -t paths < <(
   nix path-info --json --recursive "$@" | jq -r '
     (if type == "array" then .[] else to_entries[] | .value + {path: .key} end)
-    | select(
-        .ultimate == true
-        or ((.signatures // []) as $sigs
-            | ($sigs | length) > 0
-              and ($sigs | all(startswith("mads256h.cachix.org-1:"))))
-      )
+    | select(.ultimate == true)
     | .path
     | if startswith("/") then . else "/nix/store/" + . end
     | select(endswith("-source") | not)
