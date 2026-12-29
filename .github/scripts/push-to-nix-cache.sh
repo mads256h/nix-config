@@ -40,7 +40,7 @@ printf '%s' "$NIX_CACHE_SIGNING_KEY" > "$work/key"
 # Query and filter in plain command substitutions (not `mapfile < <(...)`),
 # so that a failure aborts the script instead of looking like an empty result.
 # The jq filter handles both the object (path -> info) and older array output.
-closure_json="$(nix path-info --json --recursive "$@")"
+closure_json="$(nix path-info --json --json-format 1 --recursive "$@")"
 selected="$(jq -r '
   (if type == "array" then .[] else to_entries[] | .value + {path: .key} end)
   | select(.ultimate == true)
@@ -58,7 +58,7 @@ echo "Uploading ${#paths[@]} locally built paths to ${NIX_CACHE_DRY_RUN_DIR:-$NI
 nix store sign --key-file "$work/key" "${paths[@]}"
 
 # Store path info after signing, keyed by full store path, in a uniform shape.
-nix path-info --json "${paths[@]}" | jq '
+nix path-info --json --json-format 1 "${paths[@]}" | jq '
   (if type == "array" then .[] else to_entries[] | .value + {path: .key} end)
   | .path |= (if startswith("/") then . else "/nix/store/" + . end)
 ' | jq -s 'map({key: .path, value: .}) | from_entries' > "$work/info.json"
