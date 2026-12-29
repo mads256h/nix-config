@@ -29,9 +29,18 @@ in
     "sd_mod"
   ];
   boot.initrd.kernelModules = [ ];
-  boot.kernelModules = [ "kvm-amd" ];
+  boot.kernelModules = [
+    "kvm-amd"
+    "tcp_bbr"
+  ];
   boot.extraModulePackages = [ ];
 
   # Allow serving as a router. Useful for wireguard.
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
+
+  # BBR keeps throughput up on long, slightly lossy paths (the CI runners are
+  # ~160 ms away with ~1% loss, where cubic crawls at a few Mbit/s per
+  # connection when serving the Nix cache). fq is the qdisc BBR is designed for.
+  boot.kernel.sysctl."net.ipv4.tcp_congestion_control" = "bbr";
+  boot.kernel.sysctl."net.core.default_qdisc" = "fq";
 }
