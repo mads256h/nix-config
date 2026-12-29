@@ -21,6 +21,9 @@ in
     enable = true;
     server.addr = "127.0.0.1:${toString port}";
 
+    # Exposes /metrics on the local port; scraped below
+    prometheus.enable = true;
+
     cache = {
       hostName = domain;
       secretKeyPath = config.age.secrets.nix-cache-signing-key.path;
@@ -47,9 +50,19 @@ in
     };
   };
 
+  services.prometheus.scrapeConfigs = [
+    {
+      job_name = "ncps";
+      static_configs = [ { targets = [ "127.0.0.1:${toString port}" ]; } ];
+    }
+  ];
+
   services.nginx.virtualHosts.${domain} = {
     enableACME = true;
     forceSSL = true;
+
+    # Metrics are for the local Prometheus only, not for cache users
+    locations."= /metrics".extraConfig = "deny all;";
 
     locations."/" = {
       proxyPass = "http://127.0.0.1:${toString port}";
