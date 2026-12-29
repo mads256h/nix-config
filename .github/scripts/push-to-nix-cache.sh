@@ -73,7 +73,7 @@ put() { # <local file> <remote name> <content type>
     cp "$1" "$NIX_CACHE_DRY_RUN_DIR/$2"
   else
     curl --silent --show-error --fail --retry 3 --netrc-file "$NIX_CACHE_NETRC" \
-      -X PUT -H "Content-Type: $3" --data-binary "@$1" "$NIX_CACHE_URL/$2"
+      -X PUT -H "Content-Type: $3" --upload-file "$1" "$NIX_CACHE_URL/$2"
   fi
 }
 
@@ -125,4 +125,7 @@ upload_one() { # <store path>
 }
 export -f put have upload_one
 
-printf '%s\n' "${paths[@]}" | xargs -P "$jobs" -I{} bash -c 'upload_one "$1"' _ {}
+# The bash -c child doesn't inherit set -e, so repeat it: a failed NAR upload
+# (or dump-path) must stop that path before its narinfo is published, and make
+# xargs (and this script) exit nonzero.
+printf '%s\n' "${paths[@]}" | xargs -P "$jobs" -I{} bash -c 'set -euo pipefail; upload_one "$1"' _ {}
