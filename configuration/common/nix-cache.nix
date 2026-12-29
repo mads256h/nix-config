@@ -9,6 +9,10 @@ in
   nix.settings = {
     netrc-file = config.age.secrets.nix-cache-netrc.path;
 
+    # Build locally if a substituter fails mid-download (e.g. the home server
+    # is unreachable) instead of erroring out.
+    fallback = true;
+
     # Priority 50 = asked after cache.nixos.org (40) and the cachix caches (41),
     # so the home server only serves what isn't available publicly.
     extra-substituters = [ "https://cache.madsmogensen.dk?priority=50" ];

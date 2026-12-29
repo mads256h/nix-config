@@ -63,8 +63,9 @@ jobs:
         run: nix build ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel" -L -o result-toplevel --fallback
 
       - name: Push locally built paths to home Nix cache
-        # A cache outage shouldn't fail the build
+        # A cache outage or slow upload shouldn't fail or hold up the build
         continue-on-error: true
+        timeout-minutes: 20
         env:
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: .github/scripts/push-to-nix-cache.sh ./result-toplevel
@@ -209,8 +210,9 @@ jobs:
         run: nix build ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel" -L -o result-toplevel --fallback
 
       - name: Push locally built paths to home Nix cache
-        # A cache outage shouldn't fail the build
+        # A cache outage or slow upload shouldn't fail or hold up the build
         continue-on-error: true
+        timeout-minutes: 20
         env:
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: .github/scripts/push-to-nix-cache.sh ./result-toplevel
