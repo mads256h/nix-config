@@ -11,6 +11,7 @@
     ./agenix.nix
     ./cachix.nix
     ./hardening.nix
+    ./nix-cache.nix
     ./ssh.nix
     ./stylix.nix
   ]

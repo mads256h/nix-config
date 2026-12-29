@@ -35,6 +35,7 @@ let
     networking.interfaces = lib.mkForce { };
     services.minecraft-server.enable = lib.mkForce false;
     services.radicale.enable = lib.mkForce false;
+    services.ncps.enable = lib.mkForce false; # Signing key is an agenix secret that can't be decrypted in CI
     services.smartd.enable = lib.mkForce false; # There are no smart devices on vms
     services.transmission.settings.download-dir = lib.mkForce "${config.services.transmission.home}/Downloads";
     home-manager.users.mads.services.hyprpaper.enable = lib.mkForce false;
@@ -43,10 +44,12 @@ let
       "acme-order-renew-home.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
+      "acme-order-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
       "acme-renew-file.madsmogensen.dk".enable = lib.mkForce false;
       "acme-renew-home.madsmogensen.dk".enable = lib.mkForce false;
       "acme-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
       "acme-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
+      "acme-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
     };
 
     systemd.services = lib.optionalAttrs sysconfig.server {
@@ -54,6 +57,7 @@ let
       "acme-order-renew-home.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
+      "acme-order-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
       "ps3netsrv".serviceConfig.ExecStartPre = [
         "+${pkgs.coreutils}/bin/install -d -o root -g users ${(lib.escapeShellArg "/mnt/share/Delte Filer/Spil/ps3")}"
       ];

@@ -25,6 +25,11 @@ in
   # htpasswd
   "htpasswd.age".publicKeys = [ server-mads ];
 
+  # Nix binary cache (cache.madsmogensen.dk)
+  "nix-cache-htpasswd.age".publicKeys = [ server-mads ];
+  "nix-cache-signing-key.age".publicKeys = [ server-mads ];
+  "nix-cache-netrc.age".publicKeys = all;
+
   # sendmail
   "sendmail-password.age".publicKeys = [ server-mads ];
 

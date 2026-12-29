@@ -25,8 +25,9 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-            extra-substituters = https://mads256h.cachix.org https://nix-community.cachix.org https://hyprland.cachix.org
-            extra-trusted-public-keys = mads256h.cachix.org-1:6kAAfDlu6DSFqADoOQzlkOPQKO1hoptBHgnJGnuEnkI= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
+            netrc-file = /etc/nix/netrc
+            extra-substituters = https://mads256h.cachix.org https://nix-community.cachix.org https://cache.nixos-cuda.org https://hyprland.cachix.org
+            extra-trusted-public-keys = mads256h.cachix.org-1:6kAAfDlu6DSFqADoOQzlkOPQKO1hoptBHgnJGnuEnkI= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
       
       - uses: cachix/cachix-action@v18
         with:
@@ -39,9 +40,30 @@ jobs:
         run: |
           mkdir -p ~/.config/nix
           cat >> ~/.config/nix/nix.conf <<'EOF'
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
+            extra-substituters = https://nix-community.cachix.org https://cache.nixos-cuda.org https://hyprland.cachix.org
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
           EOF
+
+      - name: Configure home Nix cache (cache.madsmogensen.dk)
+        env:
+          NIX_CACHE_PASSWORD: ${{ secrets.NIX_CACHE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NIX_CACHE_PASSWORD" ]; then
+            echo "NIX_CACHE_PASSWORD is not set (e.g. Dependabot or fork PR); not using the home cache."
+            exit 0
+          fi
+          # Read by the nix daemon (root) when substituting and by `nix copy` (runner) when pushing
+          printf 'machine cache.madsmogensen.dk\nlogin github-actions\npassword %s\n' "$NIX_CACHE_PASSWORD" \
+            | sudo tee /etc/nix/netrc > /dev/null
+          sudo chown "$USER" /etc/nix/netrc
+          sudo chmod 600 /etc/nix/netrc
+          mkdir -p ~/.config/nix
+          {
+            # Priority 50: asked after the public caches, so only self-built paths come from home
+            echo "extra-substituters = https://cache.madsmogensen.dk?priority=50"
+            echo "extra-trusted-public-keys = $(jq -r '.ci + " " + .server' secrets/nix-cache-public-keys.json)"
+          } >> ~/.config/nix/nix.conf
 
       - name: Show effective Nix config
         run: nix show-config | grep -iE 'substitut|trusted'
@@ -54,6 +76,13 @@ jobs:
 
       - name: Build toplevel system closure
         run: nix build ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel" -L -o result-toplevel --fallback
+
+      - name: Push locally built paths to home Nix cache
+        # A cache outage shouldn't fail the build
+        continue-on-error: true
+        env:
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: .github/scripts/push-to-nix-cache.sh ./result-toplevel
 
       - name: Run VM boot test
         run: nix build ".#checks.x86_64-linux.${{ matrix.host }}-vm-boot" -L --fallback
@@ -163,8 +192,9 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-            extra-substituters = https://mads256h.cachix.org https://nix-community.cachix.org https://hyprland.cachix.org
-            extra-trusted-public-keys = mads256h.cachix.org-1:6kAAfDlu6DSFqADoOQzlkOPQKO1hoptBHgnJGnuEnkI= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
+            netrc-file = /etc/nix/netrc
+            extra-substituters = https://mads256h.cachix.org https://nix-community.cachix.org https://cache.nixos-cuda.org https://hyprland.cachix.org
+            extra-trusted-public-keys = mads256h.cachix.org-1:6kAAfDlu6DSFqADoOQzlkOPQKO1hoptBHgnJGnuEnkI= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
       
       - uses: cachix/cachix-action@v18
         with:
@@ -177,15 +207,43 @@ jobs:
         run: |
           mkdir -p ~/.config/nix
           cat >> ~/.config/nix/nix.conf <<'EOF'
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
+            extra-substituters = https://nix-community.cachix.org https://cache.nixos-cuda.org https://hyprland.cachix.org
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=
           EOF
+
+      - name: Configure home Nix cache (cache.madsmogensen.dk)
+        env:
+          NIX_CACHE_PASSWORD: ${{ secrets.NIX_CACHE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NIX_CACHE_PASSWORD" ]; then
+            echo "NIX_CACHE_PASSWORD is not set (e.g. Dependabot or fork PR); not using the home cache."
+            exit 0
+          fi
+          # Read by the nix daemon (root) when substituting and by `nix copy` (runner) when pushing
+          printf 'machine cache.madsmogensen.dk\nlogin github-actions\npassword %s\n' "$NIX_CACHE_PASSWORD" \
+            | sudo tee /etc/nix/netrc > /dev/null
+          sudo chown "$USER" /etc/nix/netrc
+          sudo chmod 600 /etc/nix/netrc
+          mkdir -p ~/.config/nix
+          {
+            # Priority 50: asked after the public caches, so only self-built paths come from home
+            echo "extra-substituters = https://cache.madsmogensen.dk?priority=50"
+            echo "extra-trusted-public-keys = $(jq -r '.ci + " " + .server' secrets/nix-cache-public-keys.json)"
+          } >> ~/.config/nix/nix.conf
 
       - name: Show effective Nix config
         run: nix show-config | grep -iE 'substitut|trusted'
 
       - name: Build toplevel system closure
         run: nix build ".#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel" -L -o result-toplevel --fallback
+
+      - name: Push locally built paths to home Nix cache
+        # A cache outage shouldn't fail the build
+        continue-on-error: true
+        env:
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: .github/scripts/push-to-nix-cache.sh ./result-toplevel
 
       - name: Checkout base and head revisions
         if: github.event_name == 'pull_request'
