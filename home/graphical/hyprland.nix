@@ -547,7 +547,10 @@ in
     '';
     settings = {
       mainBar = {
-        layer = "top";
+        # bottom, so floating and unmanaged windows (e.g. Steam toasts, which Steam
+        # slides to the very bottom of the screen) are drawn over the bar instead
+        # of behind it. Tiled windows still keep clear of its reserved space
+        layer = "bottom";
         position = "bottom";
         #height = 30;
         spacing = 4;
