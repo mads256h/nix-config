@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 {
   services.fail2ban = {
     enable = true;
@@ -6,6 +6,13 @@
     bantime = "1h";
     bantime-increment.enable = true;
     jails = {
+      # By default (rotated=off) fail2ban opens system.journal as a fixed file
+      # rather than the journal directory. When journald rotates it, fail2ban
+      # keeps reading the archived file, which never gets new entries, and
+      # every jail silently stops matching until fail2ban is restarted.
+      # rotated=on opens the whole journal directory, which follows rotation.
+      DEFAULT.settings.backend = lib.mkForce "systemd[rotated=on]";
+
       sshd.settings = {
         enabled = true;
         mode = "aggressive";
@@ -30,4 +37,8 @@
       };
     };
   };
+
+  # With rotated=on every jail keeps a descriptor open on each journal file
+  # (~160 files here, times 6 jails), well past the default soft limit of 1024
+  systemd.services.fail2ban.serviceConfig.LimitNOFILE = 16384;
 }
