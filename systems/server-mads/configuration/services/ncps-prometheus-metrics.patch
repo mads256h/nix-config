@@ -1,0 +1,17 @@
+--- a/pkg/otel/otel.go
++++ b/pkg/otel/otel.go
+@@ -93,7 +93,13 @@
+ 	}
+ 
+ 	shutdownFuncs = append(shutdownFuncs, meterProvider.Shutdown)
+-	otel.SetMeterProvider(meterProvider)
++
++	// Only install the meter provider when OTel is enabled. Instruments created
++	// in init() bind permanently to the first global meter provider, so
++	// installing this discarding one first hides them from Prometheus.
++	if enabled {
++		otel.SetMeterProvider(meterProvider)
++	}
+ 
+ 	// Set up logger provider.
+ 	loggerProvider, err := newLoggerProvider(ctx, enabled, colURL, otelResource)

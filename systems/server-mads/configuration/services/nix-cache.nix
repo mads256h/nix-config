@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 let
   domain = "cache.madsmogensen.dk";
   port = 8501;
@@ -19,6 +19,12 @@ in
 
   services.ncps = {
     enable = true;
+    # ncps 0.10.1 installs a discarding OTel meter provider before the Prometheus
+    # one, so all its cache metrics (ncps_nar_served_total, ncps_store_*, ...)
+    # are missing from /metrics; only the generic HTTP metrics show up
+    package = pkgs.ncps.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./ncps-prometheus-metrics.patch ];
+    });
     server.addr = "127.0.0.1:${toString port}";
 
     # Exposes /metrics on the local port; scraped below
