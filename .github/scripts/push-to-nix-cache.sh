@@ -6,7 +6,7 @@
 #
 # Usage: push-to-nix-cache.sh <installable>...
 # Env:   NIX_CACHE_SIGNING_KEY  secret key in nix format (name:base64)
-#        NIX_CACHE_URL          defaults to https://cache.madsmogensen.dk
+#        NIX_CACHE_URL          defaults to https://cache.madsmogensen.dk/upload
 set -euo pipefail
 
 if [ -z "${NIX_CACHE_SIGNING_KEY:-}" ]; then
@@ -14,7 +14,8 @@ if [ -z "${NIX_CACHE_SIGNING_KEY:-}" ]; then
   exit 0
 fi
 
-cache_url="${NIX_CACHE_URL:-https://cache.madsmogensen.dk}"
+# ncps only accepts PUT uploads under /upload; downloads use the root URL
+cache_url="${NIX_CACHE_URL:-https://cache.madsmogensen.dk/upload}"
 
 key_file="$(mktemp)"
 trap 'rm -f "$key_file"' EXIT
