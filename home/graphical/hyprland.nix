@@ -466,6 +466,11 @@ in
           immediate = true;
         }
         {
+          match.class = "hl2_linux";
+          content = "game";
+          immediate = true;
+        }
+        {
           match.class = "negative:^Alacritty$";
           no_blur = true;
         }
