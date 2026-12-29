@@ -24,6 +24,9 @@ in
     # Exposes /metrics on the local port; scraped below
     prometheus.enable = true;
 
+    # Don't send anonymous usage statistics to the ncps developers (on by default)
+    analytics.reporting.enable = false;
+
     cache = {
       hostName = domain;
       secretKeyPath = config.age.secrets.nix-cache-signing-key.path;
