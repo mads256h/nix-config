@@ -68,7 +68,13 @@ jobs:
         timeout-minutes: 20
         env:
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
-        run: .github/scripts/push-to-nix-cache.sh ./result-toplevel
+          # Throughput to the cache is limited per connection, not in total
+          NIX_CACHE_JOBS: 16
+        run: |
+          # The runner is the sender for uploads: use BBR instead of cubic, which
+          # backs off hard on the ~1% loss of the long path to the cache
+          sudo modprobe tcp_bbr && sudo sysctl -q -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr || true
+          .github/scripts/push-to-nix-cache.sh ./result-toplevel
 
       - name: Run VM boot test
         run: nix build ".#checks.x86_64-linux.${{ matrix.host }}-vm-boot" -L --fallback
@@ -215,7 +221,13 @@ jobs:
         timeout-minutes: 20
         env:
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
-        run: .github/scripts/push-to-nix-cache.sh ./result-toplevel
+          # Throughput to the cache is limited per connection, not in total
+          NIX_CACHE_JOBS: 16
+        run: |
+          # The runner is the sender for uploads: use BBR instead of cubic, which
+          # backs off hard on the ~1% loss of the long path to the cache
+          sudo modprobe tcp_bbr && sudo sysctl -q -w net.core.default_qdisc=fq net.ipv4.tcp_congestion_control=bbr || true
+          .github/scripts/push-to-nix-cache.sh ./result-toplevel
 
       - name: Checkout base and head revisions
         if: github.event_name == 'pull_request'
