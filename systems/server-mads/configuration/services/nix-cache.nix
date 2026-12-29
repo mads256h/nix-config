@@ -27,7 +27,7 @@ in
       storage.local = "/mnt/data/ncps";
 
       # Least recently used paths are evicted nightly to stay below maxSize
-      maxSize = "100G";
+      maxSize = "256G";
       lru.schedule = "0 4 * * *";
 
       # Only CI may push, and only paths signed with the CI key
