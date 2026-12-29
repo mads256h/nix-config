@@ -33,6 +33,7 @@
     nixfmt
     file
     unrar
+    gh
   ];
 
   programs.tmux = {
