@@ -289,6 +289,8 @@
               nixos-hardware.nixosModules.common-pc-ssd
             ]
             false;
+
+        server-mads-lockdown = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest ./tests/server-mads-lockdown.nix;
       };
     };
 }
