@@ -558,7 +558,6 @@ in
           "idle_inhibitor"
           "pulseaudio"
           "network"
-          #"power-profiles-daemon"
           "cpu"
           "memory"
           "disk"
@@ -646,17 +645,6 @@ in
             ""
             ""
           ];
-        };
-        power-profiles-daemon = {
-          format = "{icon}";
-          tooltip-format = "Power profile: {profile}\nDriver: {driver}";
-          tooltip = true;
-          format-icons = {
-            default = "";
-            performance = "";
-            balanced = "";
-            power-saver = "";
-          };
         };
         network = {
           format-wifi = "{essid} ({signalStrength}%) ";
