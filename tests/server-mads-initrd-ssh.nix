@@ -8,10 +8,13 @@ in
 {
   name = "server-mads-initrd-ssh";
 
+  node.specialArgs.sysconfig.laptop = false;
+
   nodes.server =
     { config, lib, ... }:
     {
       imports = [
+        ../configuration/baremetal/lockdown.nix
         ../configuration/common/ssh.nix
         ../systems/server-mads/configuration/initrd-ssh.nix
         ../systems/server-mads/configuration/kernel.nix

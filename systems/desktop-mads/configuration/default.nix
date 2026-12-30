@@ -1,4 +1,9 @@
-{ pkgs, config, ... }:
+{
+  pkgs,
+  config,
+  withModuleCertificates,
+  ...
+}:
 {
   imports = [
     # Include the results of the hardware scan.
@@ -17,7 +22,7 @@
   };
 
   # Use latest kernel.
-  boot.kernelPackages = pkgs.linuxPackages_zen;
+  boot.kernelPackages = withModuleCertificates pkgs.linuxPackages_zen;
 
   environment.variables = {
     "__GL_SHADER_DISK_CACHE_SKIP_CLEANUP" = 1;
