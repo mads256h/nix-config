@@ -37,6 +37,10 @@ in
         extraConfig = ''
           proxy_set_header  X-Script-Name /radicale;
           proxy_pass_header Authorization;
+
+          # Same as radicale's own limit. Radicale needs nginx to buffer uploads,
+          # and the buffer is in /tmp, which is a tmpfs.
+          client_max_body_size 100M;
         '';
       };
     };
@@ -48,6 +52,10 @@ in
         extraConfig = ''
           proxy_set_header  X-Script-Name /radicale;
           proxy_pass_header Authorization;
+
+          # Same as radicale's own limit. Radicale needs nginx to buffer uploads,
+          # and the buffer is in /tmp, which is a tmpfs.
+          client_max_body_size 100M;
         '';
       };
     };
