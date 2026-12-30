@@ -3,32 +3,17 @@
   inputs,
   makeModules,
 }:
-name: hostname: sysconfig: extraModules: graphical:
+hostname: host:
 let
-  vmSysconfig = {
-    baremetal = true;
-    wsl = false;
-  }
-  // sysconfig;
+  inherit (host) sysconfig;
 in
 inputs.nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest {
-  name = "${name}-vm-boot";
+  name = "${hostname}-vm-boot";
   node.pkgsReadOnly = false;
-  node.specialArgs = {
-    inherit inputs;
-    sysconfig = vmSysconfig;
-  };
-  nodes.machine = { ... }: {
-    imports =
-      makeModules hostname vmSysconfig
-      ++ [
-        ../modules/ci-vm.nix
-        inputs.lanzaboote.nixosModules.lanzaboote
-      ]
-      ++ extraModules
-      ++ [
-        { ciVm.applyToCurrentSystem = true; }
-      ];
+  node.specialArgs = { inherit inputs sysconfig; };
+  nodes.machine = {
+    imports = makeModules hostname host;
+    ciVm.applyToCurrentSystem = true;
   };
   testScript = ''
     def my_log(message):
@@ -60,7 +45,7 @@ inputs.nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest {
         machine.succeed("grep -F '[integrity]' /sys/kernel/security/lockdown")
       ''
   )
-  + inputs.nixpkgs.lib.optionalString graphical ''
+  + inputs.nixpkgs.lib.optionalString sysconfig.graphical ''
     my_log("Checking to see if hyprland has started")
     machine.wait_until_succeeds("find /run/user/*/hypr -maxdepth 2 -name 'hyprland.log' 2>/dev/null | grep -q .")
     my_log("Checking to see if wayland directories / files is created")
