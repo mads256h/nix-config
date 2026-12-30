@@ -6,6 +6,13 @@
   ...
 }:
 let
+  # Certificates can't be renewed without internet
+  disableAcme =
+    prefix:
+    lib.mapAttrs' (
+      name: _: lib.nameValuePair "${prefix}-${name}" { enable = lib.mkForce false; }
+    ) config.security.acme.certs;
+
   vmVariantConfig = {
     virtualisation.graphics = sysconfig.graphical;
     virtualisation.memorySize = 2048;
@@ -42,18 +49,7 @@ let
     services.smartd.enable = lib.mkForce false; # There are no smart devices on vms
     services.transmission.settings.download-dir = lib.mkForce "${config.services.transmission.home}/Downloads";
     home-manager.users.mads.services.hyprpaper.enable = lib.mkForce false;
-    systemd.timers = lib.optionalAttrs sysconfig.server {
-      "acme-order-renew-file.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-home.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-renew-file.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-renew-home.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
-    };
+    systemd.timers = disableAcme "acme-order-renew" // disableAcme "acme-renew";
 
     # The share doesn't exist on vms, but the webdav sandbox needs it
     # Same ownership as on the real server
@@ -68,18 +64,16 @@ let
       "f /mnt/data/radicale/users 0400 radicale radicale"
     ];
 
-    systemd.services = lib.optionalAttrs sysconfig.server {
-      "acme-order-renew-file.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-home.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
-      "acme-order-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
-      # The decrypted password file doesn't exist on vms
-      "webdav-server-rs".serviceConfig.BindReadOnlyPaths = lib.mkForce [ ];
-      "ps3netsrv".serviceConfig.ExecStartPre = [
-        "+${pkgs.coreutils}/bin/install -d -o root -g users ${(lib.escapeShellArg "/mnt/share/Delte Filer/Spil/ps3")}"
-      ];
-    };
+    systemd.services = lib.optionalAttrs sysconfig.server (
+      disableAcme "acme-order-renew"
+      // {
+        # The decrypted password file doesn't exist on vms
+        "webdav-server-rs".serviceConfig.BindReadOnlyPaths = lib.mkForce [ ];
+        "ps3netsrv".serviceConfig.ExecStartPre = [
+          "+${pkgs.coreutils}/bin/install -d -o root -g users ${(lib.escapeShellArg "/mnt/share/Delte Filer/Spil/ps3")}"
+        ];
+      }
+    );
   };
 in
 {
