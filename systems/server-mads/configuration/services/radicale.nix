@@ -30,6 +30,9 @@ in
   services.nginx = {
     virtualHosts."home.madsmogensen.dk" = {
       locations."/radicale/" = {
+        # Radicale uses the same login and checks it again, nginx forwards the
+        # Authorization header
+        basicAuthFile = config.age.secrets.htpasswd-nginx.path;
         proxyPass = "http://localhost:${toString port}/";
         extraConfig = ''
           proxy_set_header  X-Script-Name /radicale;
