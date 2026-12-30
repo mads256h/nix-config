@@ -42,7 +42,7 @@ let
     '';
   };
 
-  previewGraphical = lib.optionalString sysconfig.graphical pkgs.writeTextFile {
+  previewGraphical = pkgs.writeTextFile {
     name = "vifm-preview-graphical-config";
     text = ''
       " pdf
@@ -120,7 +120,7 @@ let
     '';
   };
 
-  openWith = lib.optionalString sysconfig.graphical pkgs.writeTextFile {
+  openWith = pkgs.writeTextFile {
     name = "vifm-open-with-config";
     text = ''
       " pdf, postscript, djvu
