@@ -22,8 +22,10 @@
     "vsyscall=none"
   ]
   # Disable 32-bit binaries on servers
+  # Keep slab caches separate on servers, makes heap exploits harder
   ++ lib.optionals sysconfig.server [
     "ia32_emulation=0"
+    "slab_nomerge"
   ];
 
   # Keep up to date with https://github.com/Kicksecure/security-misc
@@ -487,6 +489,9 @@
 
     # Harden jit for all users
     "net.core.bpf_jit_harden" = 2;
+
+    # Don't let unprivileged users autoload tty line disciplines
+    "dev.tty.ldisc_autoload" = 0;
 
     # Protect against time-wait assassination
     # Drop RST packets for sockets in the time-wait state
