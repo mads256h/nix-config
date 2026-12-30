@@ -38,7 +38,6 @@ let
     networking.useDHCP = lib.mkForce false;
     networking.interfaces = lib.mkForce { };
     services.minecraft-server.enable = lib.mkForce false;
-    services.radicale.enable = lib.mkForce false;
     services.ncps.enable = lib.mkForce false; # Signing key is an agenix secret that can't be decrypted in CI
     services.smartd.enable = lib.mkForce false; # There are no smart devices on vms
     services.transmission.settings.download-dir = lib.mkForce "${config.services.transmission.home}/Downloads";
@@ -62,6 +61,11 @@ let
       "d /mnt/share 0755 root root"
       "d /mnt/share/Mads 0755 mads root"
       "d \"/mnt/share/Delte Filer\" 0775 root users"
+
+      # Radicale's data is on a disk that doesn't exist on vms
+      "d /mnt/data/radicale 0750 radicale radicale"
+      "d /mnt/data/radicale/collections 0750 radicale radicale"
+      "f /mnt/data/radicale/users 0400 radicale radicale"
     ];
 
     systemd.services = lib.optionalAttrs sysconfig.server {

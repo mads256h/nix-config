@@ -54,4 +54,6 @@ in
   server-mads-lockdown = runNixOSTest ./server-mads-lockdown.nix;
 
   server-mads-initrd-ssh = runNixOSTest ./server-mads-initrd-ssh.nix;
+
+  server-mads-radicale = runNixOSTest ./server-mads-radicale.nix;
 }
