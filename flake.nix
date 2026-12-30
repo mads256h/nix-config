@@ -291,6 +291,8 @@
             false;
 
         server-mads-lockdown = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest ./tests/server-mads-lockdown.nix;
+
+        server-mads-initrd-ssh = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest ./tests/server-mads-initrd-ssh.nix;
       };
     };
 }

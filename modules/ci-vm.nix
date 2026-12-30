@@ -22,8 +22,12 @@ let
     # Don't try to load a real GPU driver or secure boot in containers CI
     services.xserver.videoDrivers = lib.mkForce [ "modesetting" ];
     boot.lanzaboote.enable = lib.mkForce false;
-    boot.initrd.network.ssh.hostKeys = lib.mkForce [ ];
-    boot.initrd.network.ssh.ignoreEmptyHostKeys = true;
+    # The real key only exists on the server
+    boot.initrd.secrets = lib.optionalAttrs sysconfig.server {
+      "/etc/secrets/initrd/ssh_host_mldsa44-ed25519_key" = lib.mkForce "${
+        pkgs.callPackage ../tests/initrd-host-key.nix { }
+      }/key";
+    };
     boot.zswap.enable = lib.mkForce false;
 
     services.btrfs.autoScrub.enable = lib.mkForce false;

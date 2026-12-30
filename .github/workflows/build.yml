@@ -83,6 +83,10 @@ jobs:
         if: matrix.host == 'server-mads'
         run: nix build .#checks.x86_64-linux.server-mads-lockdown -L --no-link --fallback
 
+      - name: Run initrd SSH test
+        if: matrix.host == 'server-mads'
+        run: nix build .#checks.x86_64-linux.server-mads-initrd-ssh -L --no-link --fallback
+
       - name: Collect graphical VM screenshot
         if: matrix.host == 'desktop-mads' || matrix.host == 'laptop-mads'
         run: |
