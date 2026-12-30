@@ -28,7 +28,12 @@
     locations."/transmission/" = {
       basicAuthFile = config.age.secrets.htpasswd-nginx.path;
       proxyPass = "http://127.0.0.1:${toString config.services.transmission.settings.rpc-port}";
-      extraConfig = "proxy_pass_header X-Transmission-Session-Id;";
+      extraConfig = ''
+        proxy_pass_header X-Transmission-Session-Id;
+
+        # Don't pass the nginx login
+        proxy_set_header Authorization "";
+      '';
     };
   };
 }

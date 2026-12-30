@@ -8,6 +8,9 @@ let
         proxyWebsockets = true;
         extraConfig = ''
           proxy_redirect off;
+
+          # Don't pass the nginx login
+          proxy_set_header Authorization "";
         '';
       };
     in
