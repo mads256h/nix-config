@@ -68,12 +68,6 @@ let
         \ ${vifmimg} draw %px %py %pw %ph %c
         \ %pc
         \ ${vifmimg} clear
-
-      " icons
-      fileviewer {*.bmp,*.jpg,*.jpeg,*.gif,*.png,*.xpm},<image/*>
-        \ ${vifmimg} draw %px %py %pw %ph %c
-        \ %pc
-        \ ${vifmimg} clear
     '';
   };
 
@@ -134,7 +128,7 @@ let
         \ ${mpv} %f
 
       " video
-      filextype {*.avi,*.mp4,*.wmv,*.3gp,*.ogv,*.mkv,*.mpg,*.mpeg,*.vob,*.fl[icv],*.m2v,*.mov,*.webm,*.ts,*.mts;*.m4v,*.r[am],*.qt,*.divx,*.as[fx],*.bik,*.bik2,*.bk2},<video/*>
+      filextype {*.avi,*.mp4,*.wmv,*.3gp,*.ogv,*.mkv,*.mpg,*.mpeg,*.vob,*.fl[icv],*.m2v,*.mov,*.webm,*.ts,*.mts,*.m4v,*.r[am],*.qt,*.divx,*.as[fx],*.bik,*.bik2,*.bk2},<video/*>
         \ {View using mpv}
         \ ${mpv} %f
 
