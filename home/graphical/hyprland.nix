@@ -7,9 +7,37 @@
 }:
 let
   hyprPkgs = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system};
+  hyprctl = "${hyprPkgs.hyprland}/bin/hyprctl";
+  playerctl = "${pkgs.playerctl}/bin/playerctl -p spotify";
+  jq = "${pkgs.jq}/bin/jq";
+  grim = "${pkgs.grim}/bin/grim";
+  # Saves the screenshot from stdin and copies it to the clipboard
+  saveScreenshot = "${pkgs.coreutils}/bin/tee ~/Pictures/screenshots/$(date +%s).png | ${pkgs.wl-clipboard}/bin/wl-copy";
+
+  lua = lib.generators.mkLuaInline;
+  exec = command: "hl.dsp.exec_cmd(${builtins.toJSON command})";
+  bind = key: action: {
+    _args = [
+      key
+      (lua action)
+    ];
+  };
+  # Same as bind, but with the mod key held down
+  modBind = keys: bind (lua ''mod .. " + ${keys}"'');
+
+  # Uses key codes, as the number row gives other symbols when shift is held
+  bindWorkspaces =
+    modifiers: action:
+    map (n: modBind "${modifiers}code:${toString (n + 9)}" (action (toString n))) (lib.range 1 10);
+
+  gameRule = class: {
+    match.class = class;
+    content = "game";
+    immediate = true;
+  };
 in
 {
-  wayland.windowManager.hyprland = rec {
+  wayland.windowManager.hyprland = {
     enable = true;
     package = hyprPkgs.hyprland;
     portalPackage = hyprPkgs.xdg-desktop-portal-hyprland;
@@ -72,346 +100,62 @@ in
       };
 
       bind = [
+        (modBind "SHIFT + Q" "hl.plugin.hy3.kill_active()")
+        (modBind "SHIFT + E" "hl.dsp.exit()")
+
+        (modBind "RETURN" (exec "alacritty -e tmux"))
+        (modBind "SHIFT + RETURN" (exec "alacritty"))
+        (modBind "G" (exec "alacritty -e tmux new-session vifmrun"))
+        (modBind "W" (exec "librewolf"))
+        (modBind "S" (exec "spotify"))
+        (modBind "D" (exec "rofi -show drun"))
+
+        # Screenshot of a selection, the active window and the active monitor
+        (modBind "T" (exec "${pkgs.slurp}/bin/slurp | ${grim} -g - - | ${saveScreenshot}"))
+        (modBind "SHIFT + T" (
+          exec ''${hyprctl} -j activewindow | ${jq} -r '"\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"' | ${grim} -g - - | ${saveScreenshot}''
+        ))
+        (modBind "CTRL + T" (
+          exec ''${grim} -o "$(${hyprctl} -j activeworkspace | ${jq} -r .monitor)" - | ${saveScreenshot}''
+        ))
+
+        (modBind "L" (exec "hyprlock"))
+
+        (bind "XF86AudioRaiseVolume" (exec "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 10%+"))
+        (bind "XF86AudioLowerVolume" (exec "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-"))
+        (bind "XF86AudioMute" (exec "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
+        (bind "XF86AudioMicMute" (exec "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
+        (bind "XF86MonBrightnessUp" (exec "${pkgs.brightnessctl}/bin/brightnessctl -q set +10%"))
+        (bind "XF86MonBrightnessDown" (exec "${pkgs.brightnessctl}/bin/brightnessctl -q set 10%-"))
+
+        (bind "XF86AudioPrev" (exec "${playerctl} previous"))
+        (bind "XF86AudioNext" (exec "${playerctl} next"))
+        (bind "XF86AudioPlay" (exec "${playerctl} play-pause"))
+        (modBind "ALT + LEFT" (exec "${playerctl} previous"))
+        (modBind "ALT + RIGHT" (exec "${playerctl} next"))
+        (modBind "ALT + UP" (exec "${playerctl} play-pause"))
+        (modBind "ALT + DOWN" (exec "${playerctl} play-pause"))
+
+        (modBind "SHIFT + SPACE" ''hl.dsp.window.float({ action = "toggle" })'')
+        (modBind "F" ''hl.dsp.window.fullscreen({ mode = "fullscreen" })'')
+
+        (modBind "LEFT" ''hl.plugin.hy3.move_focus("l")'')
+        (modBind "RIGHT" ''hl.plugin.hy3.move_focus("r")'')
+        (modBind "UP" ''hl.plugin.hy3.move_focus("u")'')
+        (modBind "DOWN" ''hl.plugin.hy3.move_focus("d")'')
+        (modBind "H" ''hl.plugin.hy3.make_group("h", { ephemeral = true })'')
+        (modBind "V" ''hl.plugin.hy3.make_group("v", { ephemeral = true })'')
+      ]
+      ++ bindWorkspaces "" (n: ''hl.dsp.focus({ workspace = "${n}" })'')
+      ++ bindWorkspaces "SHIFT + " (n: ''hl.plugin.hy3.move_to_workspace("${n}")'')
+      ++ [
+        (modBind "CTRL + LEFT" ''hl.dsp.workspace.move({ monitor = "-1"})'')
+        (modBind "CTRL + RIGHT" ''hl.dsp.workspace.move({ monitor = "+1"})'')
+        (modBind "R" ''hl.dsp.submap("resize")'')
         {
           _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + Q\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.kill_active()")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + E\"")
-            (lib.generators.mkLuaInline "hl.dsp.exit()")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + RETURN\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "alacritty -e tmux"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + RETURN\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "alacritty"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + G\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "alacritty -e tmux new-session vifmrun"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + W\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "librewolf"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + S\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "spotify"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + D\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "rofi -show drun"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + T\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.slurp}/bin/slurp | ${pkgs.grim}/bin/grim -g - - | ${pkgs.coreutils}/bin/tee ~/Pictures/screenshots/$(date +%s).png | ${pkgs.wl-clipboard}/bin/wl-copy"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + T\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${package}/bin/hyprctl -j activewindow | ${pkgs.jq}/bin/jq -r '\"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"' | ${pkgs.grim}/bin/grim -g - - | ${pkgs.coreutils}/bin/tee ~/Pictures/screenshots/$(date +%s).png | ${pkgs.wl-clipboard}/bin/wl-copy"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + CTRL + T\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.grim}/bin/grim -o \"$(${package}/bin/hyprctl -j activeworkspace | ${pkgs.jq}/bin/jq -r .monitor)\" - | ${pkgs.coreutils}/bin/tee ~/Pictures/screenshots/$(date +%s).png | ${pkgs.wl-clipboard}/bin/wl-copy"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + L\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "hyprlock"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioRaiseVolume"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 10%+"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioLowerVolume"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "wpctl set-volume @DEFAULT_AUDIO_SINK@ 10%-"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioMute"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioMicMute"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86MonBrightnessUp"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.brightnessctl}/bin/brightnessctl -q set +10%"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86MonBrightnessDown"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.brightnessctl}/bin/brightnessctl -q set 10%-"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioPrev"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify previous"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioNext"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify next"})")
-          ];
-        }
-        {
-          _args = [
-            "XF86AudioPlay"
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify play-pause"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + ALT + LEFT\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify previous"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + ALT + RIGHT\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify next"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + ALT + UP\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify play-pause"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + ALT + DOWN\"")
-            (lib.generators.mkLuaInline "hl.dsp.exec_cmd(${builtins.toJSON "${pkgs.playerctl}/bin/playerctl -p spotify play-pause"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + SPACE\"")
-            (lib.generators.mkLuaInline "hl.dsp.window.float({ action = \"toggle\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + F\"")
-            (lib.generators.mkLuaInline "hl.dsp.window.fullscreen({ mode = \"fullscreen\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + LEFT\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_focus(\"l\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + RIGHT\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_focus(\"r\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + UP\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_focus(\"u\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + DOWN\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_focus(\"d\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + H\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.make_group(\"h\", { ephemeral = true })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + V\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.make_group(\"v\", { ephemeral = true })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:10\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"1\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:11\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"2\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:12\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"3\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:13\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"4\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:14\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"5\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:15\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"6\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:16\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"7\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:17\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"8\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:18\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"9\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + code:19\"")
-            (lib.generators.mkLuaInline "hl.dsp.focus({ workspace = \"10\" })")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:10\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"1\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:11\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"2\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:12\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"3\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:13\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"4\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:14\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"5\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:15\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"6\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:16\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"7\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:17\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"8\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:18\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"9\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + SHIFT + code:19\"")
-            (lib.generators.mkLuaInline "hl.plugin.hy3.move_to_workspace(\"10\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + CTRL + LEFT\"")
-            (lib.generators.mkLuaInline "hl.dsp.workspace.move({ monitor = \"-1\"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + CTRL + RIGHT\"")
-            (lib.generators.mkLuaInline "hl.dsp.workspace.move({ monitor = \"+1\"})")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + R\"")
-            (lib.generators.mkLuaInline "hl.dsp.submap(\"resize\")")
-          ];
-        }
-        {
-          _args = [
-            (lib.generators.mkLuaInline "mod .. \" + mouse:272\"")
-            (lib.generators.mkLuaInline "hl.dsp.window.drag()")
+            (lua ''mod .. " + mouse:272"'')
+            (lua "hl.dsp.window.drag()")
             { mouse = true; }
           ];
         }
@@ -420,7 +164,7 @@ in
       define_submap = {
         _args = [
           "resize"
-          (lib.generators.mkLuaInline ''
+          (lua ''
             function()
               hl.bind("right", hl.dsp.window.resize({ x = 10, y = 0, relative = true }), { repeating = true })
               hl.bind("left", hl.dsp.window.resize({ x = -10, y = 0, relative = true }), { repeating = true })
@@ -446,26 +190,10 @@ in
       ];
 
       window_rule = [
-        {
-          match.class = "gamescope";
-          content = "game";
-          immediate = true;
-        }
-        {
-          match.class = "cs2";
-          content = "game";
-          immediate = true;
-        }
-        {
-          match.class = "^(steam_app_.*)$";
-          content = "game";
-          immediate = true;
-        }
-        {
-          match.class = "hl2_linux";
-          content = "game";
-          immediate = true;
-        }
+        (gameRule "gamescope")
+        (gameRule "cs2")
+        (gameRule "^(steam_app_.*)$")
+        (gameRule "hl2_linux")
         {
           match.class = "negative:^Alacritty$";
           no_blur = true;
@@ -570,14 +298,14 @@ in
           "custom/power"
         ];
 
-        mpris = rec {
+        mpris = {
           player = "spotify";
           format = "{artist} - {title}";
           format-paused = "<span color=\"#545862\">{artist} - {title}</span>";
           tooltip = false;
-          on-click = "${pkgs.playerctl}/bin/playerctl -p ${player} previous";
-          on-click-middle = "${pkgs.playerctl}/bin/playerctl -p ${player} play-pause";
-          on-click-right = "${pkgs.playerctl}/bin/playerctl -p ${player} next";
+          on-click = "${playerctl} previous";
+          on-click-middle = "${playerctl} play-pause";
+          on-click-right = "${playerctl} next";
         };
 
         idle_inhibitor = {
@@ -710,7 +438,7 @@ in
       WALLPAPER_DIR="$HOME/Pictures/wallpapers/"
       WALLPAPER=$(${pkgs.findutils}/bin/find "$WALLPAPER_DIR" -type f | ${pkgs.coreutils}/bin/shuf -n 1)
 
-      ${hyprPkgs.hyprland}/bin/hyprctl hyprpaper wallpaper ,"$WALLPAPER"
+      ${hyprctl} hyprpaper wallpaper ,"$WALLPAPER"
     ''}";
 
   services.hypridle = {
