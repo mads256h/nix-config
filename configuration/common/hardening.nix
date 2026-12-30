@@ -1,7 +1,6 @@
 {
   sysconfig,
   lib,
-  config,
   ...
 }:
 {
