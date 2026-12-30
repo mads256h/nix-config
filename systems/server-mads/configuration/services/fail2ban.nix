@@ -2,7 +2,13 @@
 {
   services.fail2ban = {
     enable = true;
-    ignoreIP = [ "10.0.1.0/24" ];
+    ignoreIP = [
+      # LAN
+      "10.0.1.0/24"
+      "fdea:ab9e:9c44::/64"
+      # WireGuard
+      "10.1.1.0/24"
+    ];
     bantime = "1h";
     bantime-increment.enable = true;
     jails = {
