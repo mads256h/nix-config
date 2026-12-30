@@ -249,9 +249,6 @@
           # Package documentation, versions, are evaluated by-need.
           expr = "import (builtins.getFlake(toString ./.)).inputs.nixpkgs { }";
         };
-        # formatting = {
-        #     command = { "alejandra" }, -- or nixfmt or nixpkgs-fmt
-        # },
         options = {
           nixos = {
             expr = ''let flake = builtins.getFlake(toString ./.); in flake.nixosConfigurations."laptop-mads".options'';

@@ -6,7 +6,6 @@
   ];
 
   # Use the systemd-boot EFI boot loader.
-  #boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.consoleMode = "max";
 
@@ -22,8 +21,6 @@
     "pcie_port_pm=off"
   ];
 
-  networking.hostName = "laptop-mads"; # Define your hostname.
-  # Pick only one of the below networking options.
-  #networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
-  networking.networkmanager.enable = true; # Easiest to use and most distros use this by default.
+  networking.hostName = "laptop-mads";
+  networking.networkmanager.enable = true;
 }

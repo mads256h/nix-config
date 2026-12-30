@@ -15,7 +15,6 @@
   programs.home-manager.enable = true;
 
   xdg.enable = true;
-  #xdg.autostart.readOnly = true;
   xdg.autostart.enable = true;
   xdg.mimeApps.enable = true;
 

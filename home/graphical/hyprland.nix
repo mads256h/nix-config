@@ -35,7 +35,6 @@ in
           allow_tearing = true;
         };
         render = {
-          #async_commit = true;
           direct_scanout = 2;
         };
         decoration = {
@@ -549,7 +548,6 @@ in
         # of behind it. Tiled windows still keep clear of its reserved space
         layer = "bottom";
         position = "bottom";
-        #height = 30;
         spacing = 4;
         modules-left = [
           "hyprland/workspaces"
@@ -591,7 +589,6 @@ in
           };
         };
         tray = {
-          #icon-size = 21;
           spacing = 10;
         };
         clock = {
@@ -610,10 +607,7 @@ in
           format = "{percentage_used}% 󰋊";
         };
         temperature = {
-          # thermal-zone = 2;
-          # hwmon-path = "/sys/class/hwmon/hwmon2/temp1_input";
           critical-threshold = 80;
-          # format-critical = "{temperatureC}°C {icon}";
           format = "{temperatureC}°C {icon}";
           format-icons = [
             ""
@@ -622,7 +616,6 @@ in
           ];
         };
         backlight = {
-          # device = "acpi_video1";
           format = "{percent}% {icon}";
           format-icons = [
             ""
@@ -638,7 +631,6 @@ in
         };
         battery = {
           states = {
-            # good = 95;
             warning = 30;
             critical = 15;
           };
@@ -647,8 +639,6 @@ in
           format-charging = "{capacity}% ";
           format-plugged = "{capacity}% ";
           format-alt = "{time} {icon}";
-          # format-good = ""; // An empty format will hide the module
-          # format-full = "";
           format-icons = [
             ""
             ""
@@ -669,7 +659,6 @@ in
           };
         };
         network = {
-          # interface = "wlp2*"; // (Optional) To force the use of this interface
           format-wifi = "{essid} ({signalStrength}%) ";
           format-ethernet = "{ipaddr} ";
           tooltip-format = "{ifname} via {gwaddr} ";
