@@ -10,9 +10,6 @@
     ./ssh.nix
   ];
 
-  home.username = "mads";
-  home.homeDirectory = "/home/mads";
-
   home.stateVersion = "26.05";
 
   programs.home-manager.enable = true;

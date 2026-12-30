@@ -171,7 +171,6 @@ in
   home.packages = lib.optional sysconfig.graphical pkgs.ueberzugpp;
 
   home.file.".config/vifm/vifmrc" = {
-    enable = true;
     text = ''
       ${lib.optionalString sysconfig.graphical "so ${previewGraphical}"}
       so ${preview}

@@ -14,10 +14,7 @@ in
     package = hyprPkgs.hyprland;
     portalPackage = hyprPkgs.xdg-desktop-portal-hyprland;
 
-    systemd.enable = true;
     systemd.enableXdgAutostart = true;
-
-    xwayland.enable = true;
 
     plugins = [
       inputs.hy3.packages.x86_64-linux.hy3
