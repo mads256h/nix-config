@@ -1,4 +1,19 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  keymap = mode: key: action: desc: {
+    inherit mode key action;
+    options = {
+      silent = true;
+      inherit desc;
+    };
+  };
+  lua = code: { __raw = code; };
+in
 {
   imports = [ inputs.nixvim.homeModules.nixvim ];
 
@@ -42,133 +57,20 @@
     };
 
     keymaps = [
-      {
-        mode = "n";
-        key = "<c-c>";
-        action = ''"+yy'';
-        options = {
-          silent = true;
-          desc = "Copy line to clipboard";
-        };
-      }
-      {
-        mode = "v";
-        key = "<c-c>";
-        action = ''"+y'';
-        options = {
-          silent = true;
-          desc = "Copy selection to clipboard";
-        };
-      }
-      {
-        mode = "n";
-        key = "<c-v>";
-        action = ''"+p'';
-        options = {
-          silent = true;
-          desc = "Paste from clipboard";
-        };
-      }
-      {
-        mode = "n";
-        key = "gD";
-        action = {
-          __raw = "vim.lsp.buf.declaration";
-        };
-        options = {
-          silent = true;
-          desc = "Go to declaration";
-        };
-      }
-      {
-        mode = "n";
-        key = "gd";
-        action = {
-          __raw = "vim.lsp.buf.definition";
-        };
-        options = {
-          silent = true;
-          desc = "Go to definition";
-        };
-      }
-      {
-        mode = "n";
-        key = "gi";
-        action = {
-          __raw = "vim.lsp.buf.implementation";
-        };
-        options = {
-          silent = true;
-          desc = "Go to implementation";
-        };
-      }
-      {
-        mode = "n";
-        key = "K";
-        action = {
-          __raw = "vim.lsp.buf.hover";
-        };
-        options = {
-          silent = true;
-          desc = "Hover";
-        };
-      }
-      {
-        mode = [
-          "n"
-          "v"
-        ];
-        key = "<space>ca";
-        action = {
-          __raw = "vim.lsp.buf.code_action";
-        };
-        options = {
-          silent = true;
-          desc = "Code action";
-        };
-      }
-      {
-        mode = "n";
-        key = "<space>ci";
-        action = {
-          __raw = "vim.diagnostic.setqflist";
-        };
-        options = {
-          silent = true;
-          desc = "Show problems";
-        };
-      }
-      {
-        mode = "n";
-        key = "<space>rn";
-        action = {
-          __raw = "vim.lsp.buf.rename";
-        };
-        options = {
-          silent = true;
-          desc = "Rename";
-        };
-      }
-      {
-        mode = "n";
-        key = "<space>f";
-        action = {
-          __raw = "function() vim.lsp.buf.format { async = true } end";
-        };
-        options = {
-          silent = true;
-          desc = "Format file";
-        };
-      }
-      {
-        mode = "n";
-        key = "m";
-        action = "<cmd>:Neotree toggle<CR>";
-        options = {
-          silent = true;
-          desc = "Toggle file tree";
-        };
-      }
+      (keymap "n" "<c-c>" ''"+yy'' "Copy line to clipboard")
+      (keymap "v" "<c-c>" ''"+y'' "Copy selection to clipboard")
+      (keymap "n" "<c-v>" ''"+p'' "Paste from clipboard")
+
+      (keymap "n" "gD" (lua "vim.lsp.buf.declaration") "Go to declaration")
+      (keymap "n" "gd" (lua "vim.lsp.buf.definition") "Go to definition")
+      (keymap "n" "gi" (lua "vim.lsp.buf.implementation") "Go to implementation")
+      (keymap "n" "K" (lua "vim.lsp.buf.hover") "Hover")
+      (keymap [ "n" "v" ] "<space>ca" (lua "vim.lsp.buf.code_action") "Code action")
+      (keymap "n" "<space>ci" (lua "vim.diagnostic.setqflist") "Show problems")
+      (keymap "n" "<space>rn" (lua "vim.lsp.buf.rename") "Rename")
+      (keymap "n" "<space>f" (lua "function() vim.lsp.buf.format { async = true } end") "Format file")
+
+      (keymap "n" "m" "<cmd>:Neotree toggle<CR>" "Toggle file tree")
     ];
 
     plugins.lualine.enable = true;
@@ -238,50 +140,59 @@
         };
       };
     };
-    lsp.servers.nixd = {
-      enable = true;
-      config.settings = {
-        nixpkgs = {
-          # For flake.
-          # This expression will be interpreted as "nixpkgs" toplevel
-          # Nixd provides package, lib completion/information from it.
-          # Resource Usage: Entries are lazily evaluated, entire nixpkgs takes 200~300MB for just "names".
-          # Package documentation, versions, are evaluated by-need.
-          expr = "import (builtins.getFlake(toString ./.)).inputs.nixpkgs { }";
+    lsp.servers =
+      lib.genAttrs
+        [
+          "bashls"
+          "systemd_ls"
+          "jsonls"
+          "clangd"
+          "cmake"
+          "rust_analyzer"
+          "pyright"
+          "ts_ls"
+          "cssls"
+          "eslint"
+          "html"
+          "omnisharp"
+        ]
+        (_: {
+          enable = true;
+        })
+      // {
+        nixd = {
+          enable = true;
+          config.settings = {
+            nixpkgs = {
+              # For flake.
+              # This expression will be interpreted as "nixpkgs" toplevel
+              # Nixd provides package, lib completion/information from it.
+              # Resource Usage: Entries are lazily evaluated, entire nixpkgs takes 200~300MB for just "names".
+              # Package documentation, versions, are evaluated by-need.
+              expr = "import (builtins.getFlake(toString ./.)).inputs.nixpkgs { }";
+            };
+            options = {
+              nixos = {
+                expr = ''let flake = builtins.getFlake(toString ./.); in flake.nixosConfigurations."laptop-mads".options'';
+              };
+              home_manager = {
+                expr = ''let flake = builtins.getFlake(toString ./.); in flake.nixosConfigurations."laptop-mads".options.home-manager.users.type.getSubOptions []'';
+              };
+            };
+          };
         };
-        options = {
-          nixos = {
-            expr = ''let flake = builtins.getFlake(toString ./.); in flake.nixosConfigurations."laptop-mads".options'';
-          };
-          home_manager = {
-            expr = ''let flake = builtins.getFlake(toString ./.); in flake.nixosConfigurations."laptop-mads".options.home-manager.users.type.getSubOptions []'';
-          };
+        ltex = {
+          enable = true;
+          package = pkgs.ltex-ls-plus;
+          config.filetypes = [
+            "markdown"
+            "text"
+            "gitcommit"
+            "tex"
+            "bibtex"
+          ];
         };
       };
-    };
-    lsp.servers.ltex = {
-      enable = true;
-      package = pkgs.ltex-ls-plus;
-      config.filetypes = [
-        "markdown"
-        "text"
-        "gitcommit"
-        "tex"
-        "bibtex"
-      ];
-    };
-    lsp.servers.bashls.enable = true;
-    lsp.servers.systemd_ls.enable = true;
-    lsp.servers.jsonls.enable = true;
-    lsp.servers.clangd.enable = true;
-    lsp.servers.cmake.enable = true;
-    lsp.servers.rust_analyzer.enable = true;
-    lsp.servers.pyright.enable = true;
-    lsp.servers.ts_ls.enable = true;
-    lsp.servers.cssls.enable = true;
-    lsp.servers.eslint.enable = true;
-    lsp.servers.html.enable = true;
-    lsp.servers.omnisharp.enable = true;
 
     plugins.lspkind.enable = true;
     plugins.luasnip.enable = true;
