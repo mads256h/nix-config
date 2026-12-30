@@ -8,6 +8,19 @@ let
     hostPkgs.runCommand name { nativeBuildInputs = [ hostPkgs.apacheHttpd ]; } (
       hostPkgs.lib.concatMapStrings (user: "htpasswd -nbB ${user} password >> $out\n") users
     );
+
+  event = hostPkgs.writeText "event.ics" ''
+    BEGIN:VCALENDAR
+    VERSION:2.0
+    PRODID:-//test//test//EN
+    BEGIN:VEVENT
+    UID:event
+    DTSTAMP:20260101T000000Z
+    DTSTART:20260101T000000Z
+    SUMMARY:test
+    END:VEVENT
+    END:VCALENDAR
+  '';
 in
 {
   name = "server-mads-radicale";
@@ -72,13 +85,23 @@ in
             check(("201", False), host, "mads:password", method="MKCALENDAR", path=f"mads/{host}/")
             machine.succeed(f"test -d /mnt/data/radicale/collections/collection-root/mads/{host}")
 
-        with subtest(f"nginx doesn't limit the upload size on {host}"):
+        with subtest(f"nginx allows large uploads on {host}"):
             machine.succeed(
                 "head -c 20M /dev/zero > /tmp/large",
                 f"curl -sS -o /dev/null -T /tmp/large -u mads:password -H 'Host: {host}'"
                 " http://127.0.0.1/radicale/mads/large.ics",
             )
             machine.fail("journalctl -u nginx | grep -F 'client intended to send too large body'")
+
+        with subtest(f"Uploads without a known size work on {host}"):
+            # Radicale needs the size, which nginx only adds if it buffers the upload
+            machine.succeed(
+                f"curl -sS --fail -T - -u mads:password -H 'Host: {host}' -H 'Content-Type: text/calendar'"
+                f" http://127.0.0.1/radicale/mads/{host}/event.ics < ${event}"
+            )
+            machine.succeed(
+                f"grep -F SUMMARY:test /mnt/data/radicale/collections/collection-root/mads/{host}/event.ics"
+            )
 
         with subtest(f"Radicale checks the login itself on {host}"):
             check(("401", False), host, "nginxonly:password")
