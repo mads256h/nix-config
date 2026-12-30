@@ -43,6 +43,7 @@ in
 
     virtualHosts."server-mads.lan" = {
       locations."/radicale/" = {
+        basicAuthFile = config.age.secrets.htpasswd-nginx.path;
         proxyPass = "http://localhost:${toString port}/";
         extraConfig = ''
           proxy_set_header  X-Script-Name /radicale;
