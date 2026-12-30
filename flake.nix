@@ -49,130 +49,69 @@
 
   outputs =
     inputs@{
-      self,
       nixpkgs,
-      nixos-hardware,
       home-manager,
       nur,
       agenix,
       stylix,
       lanzaboote,
-      nixos-wsl,
-      hyprland,
       ...
     }:
     let
-      makeModules = hostname: sysconfig: [
-        (./systems + "/${hostname}/configuration")
+      inherit (nixpkgs) lib;
 
-        ./configuration/common
+      hosts = import ./hosts.nix { inherit inputs; };
 
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.extraSpecialArgs = {
-            inherit inputs;
-            inherit sysconfig;
-          };
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.users.mads = {
-            imports = [
-              (./systems + "/${hostname}/home.nix")
-              agenix.homeManagerModules.default
-            ];
-          };
-        }
+      makeModules =
+        hostname:
+        { sysconfig, modules }:
+        [
+          (./systems + "/${hostname}/configuration")
 
-        agenix.nixosModules.default
+          ./configuration/common
 
-        nur.modules.nixos.default
+          home-manager.nixosModules.home-manager
+          {
+            home-manager.extraSpecialArgs = {
+              inherit inputs;
+              inherit sysconfig;
+            };
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.users.mads = {
+              imports = [
+                (./systems + "/${hostname}/home.nix")
+                agenix.homeManagerModules.default
+              ];
+            };
+          }
 
-        stylix.nixosModules.stylix
-      ];
+          agenix.nixosModules.default
+
+          nur.modules.nixos.default
+
+          stylix.nixosModules.stylix
+        ]
+        ++ lib.optionals sysconfig.baremetal [
+          ./modules/ci-vm.nix
+          lanzaboote.nixosModules.lanzaboote
+        ]
+        ++ modules;
 
       makeSystem =
-        hostname: sysconfig: extraModules:
-        nixpkgs.lib.nixosSystem {
+        hostname: host:
+        lib.nixosSystem {
           system = "x86_64-linux";
           specialArgs = {
             inherit inputs;
-            sysconfig = sysconfig;
+            inherit (host) sysconfig;
           };
-
-          modules = makeModules hostname sysconfig ++ extraModules;
+          modules = makeModules hostname host;
         };
-
-      makeBaremetalSystem =
-        hostname: sysconfig: extraModules:
-        makeSystem hostname
-          (
-            {
-              baremetal = true;
-              wsl = false;
-            }
-            // sysconfig
-          )
-          (
-            [
-              ./modules/ci-vm.nix
-              lanzaboote.nixosModules.lanzaboote
-            ]
-            ++ extraModules
-          );
-
     in
     {
-      nixosConfigurations."desktop-mads" =
-        makeBaremetalSystem "desktop-mads"
-          {
-            graphical = true;
-            laptop = false;
-            server = false;
-          }
-          [
-            nixos-hardware.nixosModules.common-cpu-amd
-            nixos-hardware.nixosModules.common-gpu-nvidia-nonprime
-            nixos-hardware.nixosModules.common-pc-ssd
-          ];
+      nixosConfigurations = lib.mapAttrs makeSystem hosts;
 
-      nixosConfigurations."laptop-mads" =
-        makeBaremetalSystem "laptop-mads"
-          {
-            graphical = true;
-            laptop = true;
-            server = false;
-          }
-          [
-            nixos-hardware.nixosModules.msi-gl62
-          ];
-
-      nixosConfigurations."wsl" =
-        makeSystem "wsl"
-          {
-            baremetal = false;
-            graphical = false;
-            laptop = true;
-            server = false;
-            wsl = true;
-          }
-          [
-            nixos-wsl.nixosModules.default
-          ];
-
-      nixosConfigurations."server-mads" =
-        makeBaremetalSystem "server-mads"
-          {
-            graphical = false;
-            laptop = false;
-            server = true;
-          }
-          [
-            nixos-hardware.nixosModules.common-cpu-amd
-            nixos-hardware.nixosModules.common-cpu-amd-pstate
-            nixos-hardware.nixosModules.common-cpu-amd-zenpower
-            nixos-hardware.nixosModules.common-pc-ssd
-          ];
-
-      checks.x86_64-linux = import ./tests { inherit inputs makeModules; };
+      checks.x86_64-linux = import ./tests { inherit inputs hosts makeModules; };
     };
 }
