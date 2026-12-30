@@ -79,6 +79,10 @@ jobs:
       - name: Run VM boot test
         run: nix build ".#checks.x86_64-linux.${{ matrix.host }}-vm-boot" -L --fallback
 
+      - name: Run kernel lockdown test
+        if: matrix.host == 'server-mads'
+        run: nix build .#checks.x86_64-linux.server-mads-lockdown -L --no-link --fallback
+
       - name: Collect graphical VM screenshot
         if: matrix.host == 'desktop-mads' || matrix.host == 'laptop-mads'
         run: |
