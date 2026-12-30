@@ -24,10 +24,6 @@
       package = pkgs.nerd-fonts.hack;
       name = "Hack Nerd Font";
     };
-    fonts.emoji = lib.mkIf sysconfig.graphical {
-      package = pkgs.noto-fonts-color-emoji;
-      name = "Noto Color Emoji";
-    };
     cursor = lib.mkIf sysconfig.graphical {
       package = pkgs.kdePackages.breeze;
       name = "Breeze";
