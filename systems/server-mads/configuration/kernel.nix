@@ -29,12 +29,10 @@ in
     "usb_storage"
     "sd_mod"
   ];
-  boot.initrd.kernelModules = [ ];
   boot.kernelModules = [
     "kvm-amd"
     "tcp_bbr"
   ];
-  boot.extraModulePackages = [ ];
 
   # Allow serving as a router. Useful for wireguard.
   boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
