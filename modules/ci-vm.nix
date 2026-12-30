@@ -56,12 +56,22 @@ let
       "acme-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
     };
 
+    # The share doesn't exist on vms, but the webdav sandbox needs it
+    # Same ownership as on the real server
+    systemd.tmpfiles.rules = lib.optionals sysconfig.server [
+      "d /mnt/share 0755 root root"
+      "d /mnt/share/Mads 0755 mads root"
+      "d \"/mnt/share/Delte Filer\" 0775 root users"
+    ];
+
     systemd.services = lib.optionalAttrs sysconfig.server {
       "acme-order-renew-file.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-home.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-webdav.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-spotify.madsmogensen.dk".enable = lib.mkForce false;
       "acme-order-renew-cache.madsmogensen.dk".enable = lib.mkForce false;
+      # The decrypted password file doesn't exist on vms
+      "webdav-server-rs".serviceConfig.BindReadOnlyPaths = lib.mkForce [ ];
       "ps3netsrv".serviceConfig.ExecStartPre = [
         "+${pkgs.coreutils}/bin/install -d -o root -g users ${(lib.escapeShellArg "/mnt/share/Delte Filer/Spil/ps3")}"
       ];

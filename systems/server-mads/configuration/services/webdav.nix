@@ -1,7 +1,11 @@
 {
   config,
+  lib,
   ...
 }:
+let
+  htpasswdPath = "/run/webdav-htpasswd";
+in
 {
   age.secrets = {
     htpasswd-webdav = {
@@ -26,7 +30,7 @@
       };
 
       htpasswd.default = {
-        htpasswd = config.age.secrets.htpasswd-webdav.path;
+        htpasswd = htpasswdPath;
       };
       location = [
         {
@@ -38,6 +42,51 @@
           auth = "true";
           setuid = true;
         }
+      ];
+    };
+  };
+
+  # The server switches to the authenticated user for file access, so it needs
+  # CAP_SETUID and CAP_SETGID. Limit what it can reach.
+  systemd.services.webdav-server-rs = {
+    restartTriggers = [ config.age.secrets.htpasswd-webdav.file ];
+    unitConfig.RequiresMountsFor = [ "/mnt/share" ];
+
+    serviceConfig = {
+      ProtectSystem = lib.mkForce "strict";
+      ProtectHome = true;
+      ReadWritePaths = [ "/mnt/share" ];
+      # The server can regain root, which owns most secrets, so hide them. Its
+      # own password file is bound to a path that doesn't change when agenix
+      # switches to a new generation.
+      BindReadOnlyPaths = [ "${config.age.secrets.htpasswd-webdav.path}:${htpasswdPath}" ];
+      InaccessiblePaths = [
+        "-/boot"
+        "-/etc/secrets"
+        "-/etc/shadow"
+        "-/etc/ssh"
+        "-/run/agenix.d"
+        "-/var/lib"
+      ];
+
+      LockPersonality = true;
+      MemoryDenyWriteExecute = true;
+      ProcSubset = "pid";
+      ProtectHostname = true;
+      ProtectProc = "invisible";
+      RestrictAddressFamilies = [
+        "AF_INET"
+        "AF_INET6"
+        "AF_UNIX"
+      ];
+      RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
+      SystemCallErrorNumber = "EPERM";
+      SystemCallFilter = [
+        "@system-service"
+        "quotactl" # Reports free space to clients
       ];
     };
   };
