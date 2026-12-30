@@ -26,10 +26,6 @@ stdenv.mkDerivation rec {
     hash = "sha256-Am0nIZm2B6N5lX/Zq2dzUTag0BXOnbcwuz8BfylYSbQ=";
   };
 
-  #configurePhase = "";
-
-  #buildInputs = [ vifm ueberzugpp ffmpegthumbnailer epub-thumbnailer poppler-utils djvulibre ffmpeg fontpreview ];
-
   buildInputs = [ makeWrapper ];
 
   buildPhase = ''
@@ -50,13 +46,6 @@ stdenv.mkDerivation rec {
           ffmpeg
           fontpreview
           coreutils
-        ]
-      }:$out/bin:$PATH
-      #wrapProgram $out/bin/vifmrun \
-      #--set PATH ${
-        lib.makeBinPath [
-          vifm
-          ueberzugpp
         ]
       }:$out/bin:$PATH
   '';
