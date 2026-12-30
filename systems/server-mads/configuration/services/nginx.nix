@@ -75,6 +75,11 @@ in
 
         extraConfig = ''
           autoindex on;
+
+          # Torrents can contain html files. Stop them from running scripts,
+          # which could access the other services on this host.
+          add_header Content-Security-Policy "sandbox allow-downloads" always;
+          add_header X-Content-Type-Options nosniff always;
         '';
       };
       # Only allow local connections to this virtual host
