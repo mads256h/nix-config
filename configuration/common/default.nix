@@ -17,7 +17,6 @@
   ]
   ++ lib.optional sysconfig.baremetal ../baremetal
   ++ lib.optional sysconfig.graphical ../graphical
-  ++ lib.optional sysconfig.laptop ../laptop
   ++ lib.optional sysconfig.server ../server
   ++ lib.optional sysconfig.wsl ../wsl;
 
