@@ -66,27 +66,25 @@
   nixpkgs.overlays = [
     (import ../../overlays/packages)
     # Disable aws support in nix
-    (final: prev: {
-      nix = prev.nix.overrideScope (
-        finalScope: prevScope: {
-          withMimalloc = !sysconfig.server;
-          nix-store = prevScope.nix-store.override {
-            withAWS = false;
-          };
-        }
-      );
-
-      nixVersions = prev.nixVersions // {
-        latest = prev.nixVersions.latest.overrideScope (
-          finalScope: prevScope: {
-            withMimalloc = !sysconfig.server;
-            nix-store = prevScope.nix-store.override {
-              withAWS = false;
-            };
-          }
-        );
-      };
-    })
+    (
+      _: prev:
+      let
+        withoutAws =
+          nix:
+          nix.overrideScope (
+            _: prevScope: {
+              withMimalloc = !sysconfig.server;
+              nix-store = prevScope.nix-store.override { withAWS = false; };
+            }
+          );
+      in
+      {
+        nix = withoutAws prev.nix;
+        nixVersions = prev.nixVersions // {
+          latest = withoutAws prev.nixVersions.latest;
+        };
+      }
+    )
   ];
 
   nix.settings.experimental-features = [
