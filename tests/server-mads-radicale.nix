@@ -72,6 +72,14 @@ in
             check(("201", False), host, "mads:password", method="MKCALENDAR", path=f"mads/{host}/")
             machine.succeed(f"test -d /mnt/data/radicale/collections/collection-root/mads/{host}")
 
+        with subtest(f"nginx doesn't limit the upload size on {host}"):
+            machine.succeed(
+                "head -c 20M /dev/zero > /tmp/large",
+                f"curl -sS -o /dev/null -T /tmp/large -u mads:password -H 'Host: {host}'"
+                " http://127.0.0.1/radicale/mads/large.ics",
+            )
+            machine.fail("journalctl -u nginx | grep -F 'client intended to send too large body'")
+
         with subtest(f"Radicale checks the login itself on {host}"):
             check(("401", False), host, "nginxonly:password")
   '';

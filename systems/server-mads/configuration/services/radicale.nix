@@ -37,6 +37,9 @@ in
         extraConfig = ''
           proxy_set_header  X-Script-Name /radicale;
           proxy_pass_header Authorization;
+
+          # Radicale has its own limit
+          client_max_body_size 0;
         '';
       };
     };
@@ -48,6 +51,9 @@ in
         extraConfig = ''
           proxy_set_header  X-Script-Name /radicale;
           proxy_pass_header Authorization;
+
+          # Radicale has its own limit
+          client_max_body_size 0;
         '';
       };
     };

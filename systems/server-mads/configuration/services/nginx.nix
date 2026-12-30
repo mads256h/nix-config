@@ -40,9 +40,6 @@ in
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
 
-    # Allow your_spotify to import json files
-    clientMaxBodySize = "500M";
-
     appendHttpConfig = ''
       charset UTF-8;
     '';

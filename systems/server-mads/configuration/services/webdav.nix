@@ -97,6 +97,11 @@ in
     extraConfig = ''
       proxy_set_header  X-Script-Name /;
       proxy_pass_header Authorization;
+
+      # Files can be large; don't cap or buffer uploads. The buffer is in /tmp,
+      # which is a tmpfs.
+      client_max_body_size 0;
+      proxy_request_buffering off;
     '';
   };
 }
