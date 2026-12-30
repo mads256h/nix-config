@@ -164,7 +164,23 @@
             my_log("Checking if all services are startedd correctly")
             failed_units = machine.succeed("systemctl list-units --failed --no-legend --plain | awk '{print $1}'").strip()
             assert failed_units == "", f"One or more systemd units failed to start: {failed_units}"
+
+            my_log("Checking that no kernel modules were rejected")
+            machine.fail("dmesg | grep -E 'unsigned module|Loading of .* is rejected'")
           ''
+          + (
+            if sysconfig.laptop then
+              ''
+                my_log("Checking that module signatures are enforced and hibernation is allowed")
+                machine.succeed("grep -Fx Y /sys/module/module/parameters/sig_enforce")
+                machine.fail("grep -F '[disabled]' /sys/power/disk")
+              ''
+            else
+              ''
+                my_log("Checking that lockdown is active")
+                machine.succeed("grep -F '[integrity]' /sys/kernel/security/lockdown")
+              ''
+          )
           + nixpkgs.lib.optionalString graphical ''
             my_log("Checking to see if hyprland has started")
             machine.wait_until_succeeds("find /run/user/*/hypr -maxdepth 2 -name 'hyprland.log' 2>/dev/null | grep -q .")

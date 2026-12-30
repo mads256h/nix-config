@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, withModuleCertificates, ... }:
 {
   imports = [
     # Include the results of the hardware scan.
@@ -16,7 +16,7 @@
   };
 
   # Use latest kernel.
-  boot.kernelPackages = pkgs.linuxPackages_zen;
+  boot.kernelPackages = withModuleCertificates pkgs.linuxPackages_zen;
   boot.kernelParams = [
     "pcie_aspm=off"
     "pcie_port_pm=off"

@@ -4,10 +4,13 @@
 {
   name = "server-mads-lockdown";
 
+  node.specialArgs.sysconfig.laptop = false;
+
   nodes.machine =
     { config, pkgs, ... }:
     {
       imports = [
+        ../configuration/baremetal/lockdown.nix
         ../systems/server-mads/configuration/kernel.nix
       ];
 
