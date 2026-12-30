@@ -62,8 +62,6 @@ in
       root = "/mnt/data/file.madsmogensen.dk/www";
     };
 
-    virtualHosts."spotify.madsmogensen.dk" = publicVirtualHost;
-
     virtualHosts."webdav.madsmogensen.dk" = publicVirtualHost;
 
     virtualHosts."server-mads.lan" = {
