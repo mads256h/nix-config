@@ -30,7 +30,6 @@
   };
 
   home.file.".urlview" = {
-    enable = true;
     text = "COMMAND ${config.programs.librewolf.finalPackage}/bin/librewolf";
   };
 

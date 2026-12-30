@@ -101,7 +101,6 @@
 
   programs.mangohud.enable = true;
 
-  fonts.fontconfig.enable = true;
   #fonts.fontconfig.subpixelRendering = "rgb";
 
   home.sessionVariables._JAVA_OPTIONS = "-Djava.util.prefs.userRoot=$XDG_CONFIG_HOME/java -Dawt.useSystemAAFontSettings=gasp -Dswing.aatext=true -Djdk.downloader.home=$XDG_DATA_HOME/jdks -Djavafx.cachedir=$XDG_CACHE_HOME/openjfx";
