@@ -81,9 +81,5 @@
     ];
   };
 
-  services.nginx.virtualHosts."localhost" = {
-    locations."/nginx_status" = {
-      extraConfig = "stub_status;";
-    };
-  };
+  services.nginx.statusPage = true;
 }
