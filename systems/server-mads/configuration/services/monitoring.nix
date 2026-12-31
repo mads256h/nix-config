@@ -34,6 +34,7 @@
   };
 
   services.prometheus = {
+    listenAddress = "127.0.0.1";
     enable = true;
     port = 9001;
 
