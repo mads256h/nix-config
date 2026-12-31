@@ -9,7 +9,6 @@
     enableDefaultConfig = false;
     settings = {
       "*" = {
-        UseRoaming = "no";
         AddKeysToAgent = "yes";
         VerifyHostKeyDNS = "yes";
         KexAlgorithms = [
