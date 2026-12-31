@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
@@ -15,6 +16,26 @@ let
     smartctl.port = 9004;
     fail2ban.port = 9005;
     zfs.port = 9006;
+    blackbox = {
+      port = 9007;
+      # It makes requests to whatever it's asked to
+      listenAddress = "127.0.0.1";
+      configFile = (pkgs.formats.yaml { }).generate "blackbox.yml" {
+        modules.website = {
+          prober = "http";
+          http = {
+            fail_if_not_ssl = true;
+            follow_redirects = false;
+            # Some sites need a login or have no front page
+            valid_status_codes = [
+              200
+              401
+              403
+            ];
+          };
+        };
+      };
+    };
   };
 in
 {
@@ -60,6 +81,31 @@ in
         static_configs = [
           {
             targets = lib.mapAttrsToList (_: exporter: "127.0.0.1:${toString exporter.port}") exporters;
+          }
+        ];
+      }
+      # Checks all sites that have a certificate, and when it expires.
+      # Connects to the local nginx, so it doesn't depend on the router.
+      {
+        job_name = "websites";
+        metrics_path = "/probe";
+        params = {
+          module = [ "website" ];
+          target = [ "https://127.0.0.1" ];
+        };
+        static_configs = [ { targets = lib.attrNames config.security.acme.certs; } ];
+        relabel_configs = [
+          {
+            source_labels = [ "__address__" ];
+            target_label = "__param_hostname";
+          }
+          {
+            source_labels = [ "__address__" ];
+            target_label = "instance";
+          }
+          {
+            target_label = "__address__";
+            replacement = "127.0.0.1:${toString exporters.blackbox.port}";
           }
         ];
       }
