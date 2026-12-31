@@ -1,8 +1,22 @@
 {
   config,
+  lib,
   ...
 }:
 
+let
+  # Enabled and scraped automatically
+  exporters = {
+    node = {
+      port = 9002;
+      enabledCollectors = [ "systemd" ];
+    };
+    nginx.port = 9003;
+    smartctl.port = 9004;
+    fail2ban.port = 9005;
+    zfs.port = 9006;
+  };
+in
 {
   services.grafana = {
     enable = true;
@@ -38,44 +52,14 @@
     enable = true;
     port = 9001;
 
-    exporters.node = {
-      enable = true;
-      enabledCollectors = [ "systemd" ];
-      port = 9002;
-    };
-
-    exporters.nginx = {
-      enable = true;
-      port = 9003;
-    };
-
-    exporters.smartctl = {
-      enable = true;
-      port = 9004;
-    };
-
-    exporters.fail2ban = {
-      enable = true;
-      port = 9005;
-    };
-
-    exporters.zfs = {
-      enable = true;
-      port = 9006;
-    };
+    exporters = lib.mapAttrs (_: exporter: exporter // { enable = true; }) exporters;
 
     scrapeConfigs = [
       {
         job_name = "server";
         static_configs = [
           {
-            targets = [
-              "127.0.0.1:${toString config.services.prometheus.exporters.node.port}"
-              "127.0.0.1:${toString config.services.prometheus.exporters.nginx.port}"
-              "127.0.0.1:${toString config.services.prometheus.exporters.smartctl.port}"
-              "127.0.0.1:${toString config.services.prometheus.exporters.fail2ban.port}"
-              "127.0.0.1:${toString config.services.prometheus.exporters.zfs.port}"
-            ];
+            targets = lib.mapAttrsToList (_: exporter: "127.0.0.1:${toString exporter.port}") exporters;
           }
         ];
       }
