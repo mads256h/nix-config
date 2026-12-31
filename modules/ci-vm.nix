@@ -58,10 +58,12 @@ let
       "d /mnt/share/Mads 0755 mads root"
       "d \"/mnt/share/Delte Filer\" 0775 root users"
 
-      # Radicale's data is on a disk that doesn't exist on vms
+      # These are on a disk that doesn't exist on vms
       "d /mnt/data/radicale 0750 radicale radicale"
       "d /mnt/data/radicale/collections 0750 radicale radicale"
       "f /mnt/data/radicale/users 0400 radicale radicale"
+
+      "d /mnt/data/file.madsmogensen.dk/www 0755 root root"
     ];
 
     systemd.services = lib.optionalAttrs sysconfig.server (
@@ -69,6 +71,12 @@ let
       // {
         # The decrypted password file doesn't exist on vms
         "webdav-server-rs".serviceConfig.BindReadOnlyPaths = lib.mkForce [ ];
+        # The certificates are signed by a local CA on vms
+        "prometheus-blackbox-exporter" = {
+          after = [ "acme-setup.service" ];
+          serviceConfig.LoadCredential = [ "ca.pem:/var/lib/acme/.minica/cert.pem" ];
+          environment.SSL_CERT_FILE = "%d/ca.pem";
+        };
         "ps3netsrv".serviceConfig.ExecStartPre = [
           "+${pkgs.coreutils}/bin/install -d -o root -g users ${(lib.escapeShellArg "/mnt/share/Delte Filer/Spil/ps3")}"
         ];
