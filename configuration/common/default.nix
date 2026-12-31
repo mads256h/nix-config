@@ -59,7 +59,7 @@
 
   services.fwupd.enable = sysconfig.baremetal;
 
-  hardware.enableRedistributableFirmware = true;
+  hardware.enableRedistributableFirmware = sysconfig.baremetal;
 
   nixpkgs.config.allowUnfree = true;
 
