@@ -6,18 +6,15 @@
 }:
 
 let
-  # Enabled, scraped and limited to localhost automatically
-  exporters = {
+  exporterSettings = {
     node = {
-      port = 9002;
       enabledCollectors = [ "systemd" ];
     };
-    nginx.port = 9003;
-    smartctl.port = 9004;
-    fail2ban.port = 9005;
-    zfs.port = 9006;
+    nginx = { };
+    smartctl = { };
+    fail2ban = { };
+    zfs = { };
     blackbox = {
-      port = 9007;
       configFile = (pkgs.formats.yaml { }).generate "blackbox.yml" {
         modules.website = {
           prober = "http";
@@ -35,6 +32,22 @@ let
       };
     };
   };
+
+  # Enabled, scraped and limited to localhost automatically.
+  # The ports are given out in alphabetical order, starting from 9002.
+  exporters = lib.listToAttrs (
+    lib.imap0 (
+      index: name:
+      lib.nameValuePair name (
+        exporterSettings.${name}
+        // {
+          enable = true;
+          listenAddress = "127.0.0.1";
+          port = 9002 + index;
+        }
+      )
+    ) (lib.attrNames exporterSettings)
+  );
 in
 {
   services.grafana = {
@@ -75,23 +88,16 @@ in
     retentionTime = "5y";
     extraFlags = [ "--storage.tsdb.retention.size=50GB" ];
 
-    exporters = lib.mapAttrs (
-      _: exporter:
-      exporter
-      // {
-        enable = true;
-        listenAddress = "127.0.0.1";
-      }
-    ) exporters;
+    inherit exporters;
 
     scrapeConfigs = [
       {
         job_name = "server";
-        static_configs = [
-          {
-            targets = lib.mapAttrsToList (_: exporter: "127.0.0.1:${toString exporter.port}") exporters;
-          }
-        ];
+        static_configs = lib.mapAttrsToList (name: exporter: {
+          targets = [ "127.0.0.1:${toString exporter.port}" ];
+          # The port can change
+          labels.instance = name;
+        }) exporters;
       }
       # Checks all sites that have a certificate, and when it expires.
       # Connects to the local nginx, so it doesn't depend on the router.
