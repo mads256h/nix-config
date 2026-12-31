@@ -6,7 +6,7 @@
 }:
 
 let
-  # Enabled and scraped automatically
+  # Enabled, scraped and limited to localhost automatically
   exporters = {
     node = {
       port = 9002;
@@ -18,8 +18,6 @@ let
     zfs.port = 9006;
     blackbox = {
       port = 9007;
-      # It makes requests to whatever it's asked to
-      listenAddress = "127.0.0.1";
       configFile = (pkgs.formats.yaml { }).generate "blackbox.yml" {
         modules.website = {
           prober = "http";
@@ -77,7 +75,14 @@ in
     retentionTime = "5y";
     extraFlags = [ "--storage.tsdb.retention.size=50GB" ];
 
-    exporters = lib.mapAttrs (_: exporter: exporter // { enable = true; }) exporters;
+    exporters = lib.mapAttrs (
+      _: exporter:
+      exporter
+      // {
+        enable = true;
+        listenAddress = "127.0.0.1";
+      }
+    ) exporters;
 
     scrapeConfigs = [
       {
