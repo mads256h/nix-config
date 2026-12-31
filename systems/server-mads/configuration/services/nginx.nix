@@ -48,9 +48,7 @@ in
       default = true;
 
       addSSL = true;
-      sslCertificate = "/var/lib/acme/home.madsmogensen.dk/fullchain.pem";
-      sslCertificateKey = "/var/lib/acme/home.madsmogensen.dk/key.pem";
-      sslTrustedCertificate = "/var/lib/acme/home.madsmogensen.dk/chain.pem";
+      useACMEHost = "home.madsmogensen.dk";
 
       # Lets fail2ban rule catch this
       extraConfig = "deny all;";
