@@ -73,6 +73,10 @@ in
     enable = true;
     port = 9001;
 
+    # Whichever is reached first. Five years should be around 10-30 GB.
+    retentionTime = "5y";
+    extraFlags = [ "--storage.tsdb.retention.size=50GB" ];
+
     exporters = lib.mapAttrs (_: exporter: exporter // { enable = true; }) exporters;
 
     scrapeConfigs = [
